@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang = "en">
+    <head><meta charset = "utf-8">
+    <meta name = "viewport" content = "width=device-width,inital-scale=1">
+    <title>Shri Ram Kamal</title>
+    <style>
+        html,
+        body{margin:0; height: 100%; background: #000; overflow: hidden}
+        canvas{display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation}
+    </style>
+    </head>
+    <body>
+        <canvas id = "c" role = "img" aria-label = "A glowing lotus made of the words 'Jai Shri Ram' in 
+        all the different langauges in India. This is seen from above and then from the side as it blooms.
+        User can tap to replay.">
+    </canvas>
+    <script>
+        /*These are where the setup and the math helpers are*/
+        const cv = document.getElementById('c'), g=cv.getContext('2d');
+        const layer = document.createElement('canvas'), l=layer.getContext('2d');
+        
+        /*This is where the flower is drawn*/
+        const small = document.createElement('canvas'), sm=small.getContext('2d');
+
+        /*This is where the flower is shrunken and the flower is made to glow against the black background*/
+        const tiny = document.createElement("canvas"), ti=tiny.getContext('2d');
+        const FONT = 'Georgia, "Times New Roman", serif', TAU=Math.PI*2;
+        const clamp = t=>Math.max(0, Math.min(1, t));
+        const ease = t=>{t=clamp(t); return t*t*(3-2*t);};
+        const lerp = (a, b, t)=>a+(b-a)*t;
+
+        /*This is where the settings for the flower are, and includes the rings, which 
+        involve:
+            - The petals
+            - The length
+            - The half width
+            - The open angle from vertical
+            - The base radius
+            - The angle offset
+            - The base colour
+            - The top colour
+*/
+        const RINGS = [
+            [8, 205, 46, 1.22, 22, 0, '#b0125c', '#ff2f8e'],
+            [7, 176, 42, 1.0, 19, TAU/16, '#bd1c68', '#ff4b9e'],
+            [6, 148, 37, 0.74, 16, 0, '#c92a76', '#ff6cb0'],
+            [5, 118, 32, 0.50, 13, TAU/16, '#d63a85', '#ff8cc2'],
+            [4, 88, 26, 0.28, 10, 0.2, '#e04c94', '#ffadd4']
+        ];
+
+        const NV = 8, NU = 6; //This is the petal mesh resolution
+
+        const halfWidth = (W, v)=>W * Math.pow(Math.sin(Math.PI * Math.pow(clamp(v), .72)),
+        .8) + 1.5 * (1 - v);
+
+        /*This is where the word samps are, the words are drawn as little pictures, then stamped 
+        thousands */
+
+    </script>
+    </body>
