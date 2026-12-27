@@ -281,5 +281,176 @@
         
         return [X*p, (Y*cam.se - z*cam.ce)*p, depth];
     }
+
+    /*This is the function for a 3D shape of 1 petal. k = 0 is the closed bud, and k = 1 is the fully opened flower*/
+    function mesh(ring, az, k){
+        const [n, L, W, open, rd] = RINGS[ring];
+        const ca = Math.cos(az);
+        const sa = Math.sin(az);
+        const grid = [];
+
+        let r = rb*(0.4 + 0.6*k);
+        let z = ring*5;
+        let depth = 0;
+
+        const len = L*(0.55 + 0.45*k);
+        for(let j = 0; j <= NV; j++){
+            const v = j/NV;
+            const ang = lerp(0.62 - 1.15*v, open*(1.08 - 0.4*v) + 0.14*v*v*v, k);
+
+            if(j){
+                r += Math.sin(ang)*len/NV;
+                z += Math.cos(ang)*len/NV;
+            }
+
+            const w = halfWidth(W, v)*(0.6 + 0.4*k);
+            const row = [];
+
+            for (let i = 0; i <= NU; i++){
+                const u = i/NU*2 - 1;
+                const lift = u*u*w*0.42;
+
+                const rr = r - Math.cos(ang)*lift;
+                const zz = z + Math.sin(ang)*lift;
+                const s = u*w;
+                const p = project(rr*ca - s*sa, rr*sa + s*ca, zz); row.push(p);depth += p[2];
+            }
+            grid.push(row);
+        }
+        return {ring, grid, len, w: W*(0.6 + 0.4*k), depth: depth/((NV + 1)*(NU + 1))};
+    }
+
+    function at(grid, u, v){
+        const fi = clamp((u + 1)/2)*NU;
+        const fj = clamp(v)*NV;
+
+        const i = Math.min(NU - 1, fi|0);
+        const j = Math.min(NV - 1, fj|0);
+        const a = fi - i;
+        const b = fj - j;
+        const p = grid[j][i];
+        const q = grid[j][i + 1];
+        const r = grid[j + 1][i];
+        const s = grid[j + 1][i + 1];
+        const out = [0, 0, 0, 0, 0, 0];
+
+        for(let d = 0; d < 2; d++){
+            const low = lerp(p[d], q[d], a);
+            const high = lerp(r[d], s[d], a);
+
+            out[d] = lerp(low, high, b);
+
+            out[2 + d] = lerp(q[d] - p[d], s[d] - r[d], b)*NU/2;
+            out[4 + d] = (high - low)*NV;
+        }
+        return out;
+    }
+
+    /*This draws the petals and centre components*/
+    function drawPetal(m, T){
+        const {grid, ring, len, w} = m;
+        const [n, L, W] = RINGS[ring];
+
+        l.setTransform(...T);
+        
+        const shade = newPath2D();
+        shade.moveTo(grid[0][0][0], grid[0][0][1]);
+
+        for(let j = 1; j <= NV; j++) shade.lineTo(grid[j][0][0], grid[j][0][1]);
+        for (let j = NV; j >= 0; j--) shade.lineTo(grid[j][NU][0], grid[j][NU][1]);
+
+        l.fillStyle = 'rgba(0, 0, 0, 0.86)';
+        l.fill(shade);
+
+        for(const t of layout[ring]){
+            const p = at(grid, t.u, t.v + t.dv/2);
+            
+            const along = 1/len;
+            const across = 1/halfWidth(w, t.v + t.dv/2);
+            
+            let ax = p[4]*along;
+            let ay = p[5]*along;
+            let dx = p[2]*across;
+            let dy = p[3]*across;
+
+            const d = Math.hypot(dx, dy);
+
+            if(d < 0.45){
+                const a = Math.hypot(ax, ay) || 1;
+                const dx = -ay/2*0.45;
+                const dy = ax/a*0.45;
+            }
+            stamp(T, t.pic, p[0], p[1], ax*len/L, ay*len/L, dx, dy);
+        }
+    }
+
+    function drawPod(T, k){
+        const R = 0.45 + 0.55*k;
+        
+        const strand = sprite('जय श्री राम', '#ffd45a');
+        const tip = sprite('\u0950', '#fff0b0');
+
+        for(let i = 0; i < 24; i++){
+            const a = i/24*TAU;
+            const c = Math.cos(a);
+            const sn = Math.sin(a);
+
+            const p = project(c*34*R, sn*34*R, 44);
+            const q = project(c*58*R, sn*58*R, 50 + 22*k);
+            
+            const dx = q[0] - p[0];
+            const dy = q[1] - p[1];
+            const d = Math.hypot(dx, dy) || 1;
+
+            stamp(T, strand, (p[0] + q[0])/2, (p[1] + q[1])/2, dx/d*0.85, dy/d*0.85, -dy/d*0.85, dx/d*0.85);
+            stamp(T, tip, q[0], q[1], 1, 0, 0, 1);
+        }
+
+        const side = sprite('श्री राम', '#d99a20');
+        for(const z of [32, 42]) for(let i = 0; i < 10; i++){
+            const a = (i + z/20)/10*TAU;
+            const r = 34*R;
+            const p = project(Math.cos(a)*r, Math.sin(a)*r, z);
+            const q = project(Math.cos(a)*r - Math.sin(a), Math .sin(a)*r + Math.cos(a), z);
+
+            const front = Math.sin(a + Math.atan2(cam.sy, cam.cy)) > 0;
+            if(front)stamp(T, side, p[0], p[1], -(q[0] - p[0])*0.75, -(q[1] - p[1])*0.75, 0, 1);
+        }
+        drawDisc(T, podTop, 52, R);
+    }
+
+    /*This part of the code is responsible for the flying words, stars and screen size*/
+    const flyers = Array.from({length:230}, (_, i)=>({
+        t0: i/230*5.4 + Math.random()*0.25,
+        dur: 1.6 + Math.random ()*0.5,
+        from: Math.random()*TAU,
+        to:Math.random()*TAU,
+        rad: Math.sqrt(Math.random()),
+        h: Math.random(),
+        swirl: 1.4 + Math.random()*1.2,
+        size: 12 + Math.random()*9,
+        col: ['#ffd3ec', '#ff7dbd', '#ff3f97', '#ffffff'][i%4]}));
+
+        const stars = Array.from({length: 40}, ()=>({x: Math.random(), y: Math.random(), p: Math.random()*TAU, s: 6 + Math.random*7}));
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let start = null, W, H, dpr;
+        
+        function resize(){
+            dpr = Math.min(devicePixelRatio || 1, 1.5);
+            W = innerWidth;
+            H = innerHeight;
+            cv.width = layer.width=W*dpr;
+            cv.height = layer.height=H*dpr;
+
+            small.width = Math.max(1, W >> 2);
+            small.height = Math.max(1, H >> 2);
+
+            tiny.width = Math.max(1, W >> 4);
+            tiny.height = Math.max(1, H >> 4);
+        }
+
+        addEventListener('resize', resize);
+        resize();
+        cv.addEventListener('click', ()=>start=null);
     </script>
     </body>
