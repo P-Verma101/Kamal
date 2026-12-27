@@ -197,24 +197,32 @@
         /*This is where each word sits on a petal. The petals are the linses of words from the base to the tip,
         and are packed close engouhg to file the whole surface.*/
         const layout = RINGS.map(([n, L, W, open, rd, off, c0, c1])=>{
-            const out = [], lines = 2*Math.round(W/7.8) + 1, du = 2/(lines - 1);
+            const out = []; 
+            const lines = 2*Math.round(W/7.8) + 1;
+            const du = 2/(lines - 1);
             
-            for(let line = 0; line < lines; line++){}
-            const u = -1 + line*du, edge = line === 0 || line === lines - 1;
-            let v = 0.03, i = line;
+            for(let line = 0; line < lines; line++){
+            const u = -1 + line*du;
+            const edge = line === 0 || line === lines - 1;
+            let v = 0.03;
+            let i = line;
 
             while(true){
-                const word = WORDS[i%4], tone = clamp(Math.round(v*6)/6);
+                const word = WORDS[i% WORDS.length];
+                const tone = clamp(Math.round(v*6)/6);
                 const col = edge?
                     mix(c1, '#ffffff', 0.35 + 0.5*tone):mix(c0, c1, clamp(tone*1.2));
                 
-                const pic = sprite(word, col), dv = pic.adv/L;
+                const pic = sprite(word, col);
+                const dv = pic.adv/L;
 
                 if(v + dv > 0.99) break;
 
                 const gap = halfWidth(W, v + dv/2)*du;
 
-                if(edge || gap > 5.2 || (gap > 2.6?line%2 === 0: line%4 === 0))out.push({pic, u, v, dv});
+                if(edge || gap > 5.2 || (gap > 2.6?line%2 === 0: line%4 === 0)){
+                    out.push({ pic, u, v, dv});
+                }
                 
                 v += dv + 2/L; 
                 i++;
