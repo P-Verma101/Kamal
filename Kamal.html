@@ -230,5 +230,56 @@
         }
         return out;
     });
+
+    /*This is where the lily pad and seed pod are. The rings of words fill a flat disk which is used
+    for the lily pad and the seed pod*/
+    function disc(radius, step, colour, notch){
+        const out = [];
+
+        for(let r = step*0.6, j = 0; r <= radius; r += step, j++){
+            let a = notch/2 + j*0.4, i = j; const stop = a + TAU-notch;
+            
+            while(true){
+                const pic = sprite(WORDS[i % WORDS.length], colour(r/radius));
+                da = pic.adv/r;
+
+                if (a + da > stop) break;
+
+                out.push({pic, r, a: a + da/2});
+                a += da + 2.5/r;
+                i++;
+            }
+        }
+        return out;
+    }
+
+    const pad = disc(228, 10.5, q=>mix('#00b3d2a', '#2fbf7a', Math.round(q*5)/5), 0.42);
+    const podTop = disc(34, 7, q=>mix('#fff3bd', '#ffbf2e', Math.round(q*3)/3), 0);
+
+    function drawDisc(T, words, z, scale){
+        for(const w of words){
+            const c = Math.cos(w.a);
+            const sn = Math.sin(w.a);
+            const r = w.r*scale;
+            const p = project(r*c, r*sn, z);
+            const q = project(r*c - sn, r*sn + c, z);
+            const o = project(r*c + c, r*sn + sn, z);
+
+            /*This line runs the words around the circle with the top point outwards*/
+            stamp(T, w.pic, p[0], p[1], (q[0] - p[0])*scale, (q[1] - p[1])*scale, (p[0] - o[0])*scale, (p[1] - o[1])*scale);
+        }
+    }
+
+    /*This gives it the 3D effect. This is the camera and petal surface.*/
+    let cam = {se: 1, ce: 0, cy: 1, sy: 0};
+    function project(x, y, z){
+        const X = x*cam.cy - y*cam.sy;
+        const Y = x*cam.sy + y*cam.cy;
+
+        const depth = Y*cam.ce + z*cam.se;
+        const p = 1100/(1100 - depth);
+        
+        return [X*p, (Y*cam.se - z*cam.ce)*p, depth];
+    }
     </script>
     </body>
