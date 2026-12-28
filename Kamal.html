@@ -253,7 +253,7 @@
         return out;
     }
 
-    const pad = disc(228, 10.5, q=>mix('#00b3d2a', '#2fbf7a', Math.round(q*5)/5), 0.42);
+    const pad = disc(228, 10.5, q=>mix('#00b3d2', '#2fbf7a', Math.round(q*5)/5), 0.42);
     const podTop = disc(34, 7, q=>mix('#fff3bd', '#ffbf2e', Math.round(q*3)/3), 0);
 
     function drawDisc(T, words, z, scale){
@@ -289,7 +289,7 @@
         const sa = Math.sin(az);
         const grid = [];
 
-        let r = rb*(0.4 + 0.6*k);
+        let r = rd*(0.4 + 0.6*k);
         let z = ring*5;
         let depth = 0;
 
@@ -353,7 +353,7 @@
 
         l.setTransform(...T);
         
-        const shade = newPath2D();
+        const shade = new Path2D();
         shade.moveTo(grid[0][0][0], grid[0][0][1]);
 
         for(let j = 1; j <= NV; j++) shade.lineTo(grid[j][0][0], grid[j][0][1]);
@@ -452,5 +452,124 @@
         addEventListener('resize', resize);
         resize();
         cv.addEventListener('click', ()=>start=null);
+
+        /*This part adds the animation loop and the glow*/
+        function frame(now){
+            if(start === null) start = now;
+            const t = still?99: (now-start)/1000;
+            const tilt = ease((t - 3.2)/6);
+            const elev = lerp(Math.PI/2, 0.62, tilt);
+            const yaw = still?0.2:now/9000;
+            cam = {se: Math.sin(elev), ce: Math.cos(elev), cy: Math.cos(yaw), sy: Math.sin(yaw)};
+
+            const s = Math.min(W/480, H/620)*dpr;
+            const T = [s, 0, 0, s, layer.width/2, layer.height*0.46 + tilt*55*s];
+
+            l.setTransform(1, 0, 0, 1, 0, 0);
+            l.clearRect(0, 0, layer.width, layer.height);
+
+            const born = ease((t - 0.8)/1.5);
+
+            if(born){
+                const items = [];
+                RINGS.forEach((ring, ri)=>{
+                    const n = ring[0];
+                    const k = ease((t - 1.5 - ri*0.7)/3);
+
+                    for(let i = 0; i < n; i++) items.push(mesh(ri, ring[5] + i*TAU/n + (1 - k)*0.9, k));
+                });
+
+                items.push({pod: true, depth: project(0, 0, 55)[2]});
+                items.sort((a, b)=>a.depth - b.depth);
+                
+                const F = [s*born, 0, 0, s*born, T[4], T[5]];
+
+                l.globalAlpha = 0.8;
+                drawDisc(F, pad, -14, 1);
+                l.globalAlpha = 1;
+
+                for (const m of items)m.pod?drawPod(F, ease((t - 3)/3)):drawPetal(m, F);
+            }
+
+            l.setTransform(...T);
+            l.textAlign = 'center';
+            l.textBaseline = 'middle';
+
+            for(const f of flyers){
+                const k = (t - f.t0)/f.dur;
+
+                if(k <= 0 || k >= 1)continue;
+
+                const e = ease(k);
+                const R = 25 + 170*ease((f.t0 + f.dur - 1.6)/5.5)*f.rad;
+                const end = project(Math.cos(f.to)*R, Math.sin(f.to)*R, f.h*90);
+                const d = (1 - e)*620;
+                const a = f.from + e*f.swirl;
+
+                l.save();
+                l.translate(end[0] + Math.cos(a)*d, end[1] + Math.sin(a)*d);
+                l.rotate((1 - e)*(a + Math.PI/2 - f.swirl));
+                l.globalAlpha = Math.min(1, k*5)*Math.min(1, (1 - k)*4);
+                l.font = `italic ${f.size*(1.25 - 0.6*e)}px ${FONT}`;
+                l.fillStyle = f.col;
+                l.fillText('Jai Shri Ram', 0, 0);
+                l.restore(); 
+            }
+
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.globalCompositeOperation = 'source-over';
+            g.globalAlpha = 1;
+            g.fillStyle = '#000';
+            g.fillRect(0, 0, cv.width, cv.height);
+            g.fillStyle = '#ff9dcc';
+
+            for(const q of stars){
+                g.globalAlpha = 0.08 + 0.2*Math.sin(now/1100 + q.p)**2;
+                g.font = `${q.s*dpr}px ${FONT}`;
+                g.fillText('\u0950', q.x*cv.width, q.y*cv.height);
+            }
+
+            g.globalAlpha = 1;
+
+            sm.clearRect(0, 0, small.width, small.height);
+            sm.drawImage(layer, 0, 0, small.width, small.height);
+
+            ti.clearRect(0, 0, tiny.width, tiny.height);
+            ti.drawImage(small, 0, 0, tiny.width, tiny.height);
+
+            const pulse = 0.85 + 0.15*Math.sin(now/900);
+
+            g.drawImage(layer, 0, 0);
+            g.globalCompositeOperation = 'lighter';
+            g.globalAlpha = 0.2*pulse;
+            
+            g.drawImage(small, 0, 0, cv.width, cv.height);
+            g.globalAlpha = 0.32*pulse;
+            
+            g.drawImage(tiny, 0, 0, cv.width, cv.height);
+            g.globalCompositeOperation = 'source-over';
+
+            const fade = ease((t - 9.4)/1.6);
+
+            if(fade){
+                g.setTransform(...T);
+                g.textAlign = 'center';
+                g.textBaseline = 'alphabetic';
+                g.shadowColor = '#ff3f97';
+                g.shadowBlur = 18;
+                g.fillStyle = '#ffd9ee';
+                g.globalAlpha = fade;
+                g.font = `italic 34px ${FONT}`;
+                g.fillText('Jai Shri Ram', 0, 232);
+                g.shadowBlur = 0;
+                g.globalAlpha = fade*0.55;
+                g.font = `13px ${FONT}`;
+                g.fillText('Tap to bloom again', 0, 258);
+                g.globalAlpha = 1;
+            }
+            requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
     </script>
     </body>
+    </html>
